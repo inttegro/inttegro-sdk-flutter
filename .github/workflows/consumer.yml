@@ -10,6 +10,10 @@ on:
         required: true
         type: choice
         options: [registry, candidate]
+      apple_silicon:
+        description: Use an Apple silicon runner for iOS
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: [android, ios]
-    runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.platform == 'android' && 'ubuntu-latest' || (inputs.apple_silicon && 'macos-26' || 'macos-26-intel') }}
     timeout-minutes: 45
     env:
       SOURCE: ${{ inputs.source || 'candidate' }}
