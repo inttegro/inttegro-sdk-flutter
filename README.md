@@ -27,7 +27,11 @@ pod 'Inttegro', :git => 'https://github.com/inttegro/inttegro-sdk-ios.git', :tag
 
 ### Android
 
-Use Android API 26 or later and compile against API 37. Extract the
+Set the app's minimum SDK to 26 or higher and compile against API 37.
+Use Android Gradle plugin 9.1 or later. For a Flutter 3.44 project, set the
+`com.android.application` version in `android/settings.gradle.kts` to `9.2.1`
+and the Gradle wrapper in `android/gradle/wrapper/gradle-wrapper.properties`
+to `9.6.1`. Extract the
 [signed native Maven repository](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/inttegro-android-0.5.0-maven.zip)
 into `android/` so it contains `android/inttegro-maven/com/inttegro/`.
 Verify the download against the [release checksums](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/SHA256SUMS).

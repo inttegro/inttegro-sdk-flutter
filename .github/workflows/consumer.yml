@@ -74,6 +74,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/checkout_demo"
           unzip -q "$RUNNER_TEMP/native.zip" -d android
+          sed -i 's/"9.0.1"/"9.2.1"/' android/settings.gradle.kts
+          sed -i 's/gradle-9.1.0-/gradle-9.6.1-/' android/gradle/wrapper/gradle-wrapper.properties
           sed -i -e 's/minSdk = flutter.minSdkVersion/minSdk = 26/' -e 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
           sed -i '/repositories {/a\        maven { url = rootProject.file("inttegro-maven").toURI(); content { includeGroup("com.inttegro") } }' android/build.gradle.kts
           flutter build apk --debug --target-platform android-arm64
