@@ -155,8 +155,12 @@ final class PaymentSheetFeatures {
 /// Configuration stored for the next native payment-sheet presentation.
 ///
 /// Provide either [orderId], returned by a merchant backend after it finalizes
-/// an Order, or [purchaseIntentId] for a Buy link whose Order is created only
-/// when the payer submits payment. Never put a merchant API key in Flutter.
+/// an Order, or [purchaseIntentId] for a Buy link whose Order is prepared
+/// when the payer continues to payment selection. Never put a merchant API key in Flutter.
+///
+/// The native SDK collects cards and handles 3D Secure for direct and Merchant of
+/// Record payments. Configure wallets in the host app. Keep payment details,
+/// authentication tokens and secrets out of framework callbacks and logs.
 final class PaymentSheetConfiguration {
   /// Creates client-owned Checkout and presentation configuration.
   const PaymentSheetConfiguration({
@@ -171,11 +175,11 @@ final class PaymentSheetConfiguration {
 
   /// Public ID of an Order created and finalized by the backend.
   final String? orderId;
-  /// Public Buy link whose product choices remain local until payment is submitted.
+  /// Public Buy link ID. Continue prepares an Order before the payer chooses a method.
   final String? purchaseIntentId;
   /// Visible payment-sheet title.
   final String title;
-  /// Absolute application URI used after an external provider handoff.
+  /// Merchant return URI. Register the iOS payment return scheme separately in the host app.
   final Uri? returnUrl;
   /// Restrained native appearance overrides.
   final PaymentSheetAppearance appearance;
@@ -284,6 +288,8 @@ enum PaymentSheetTelemetryOperation {
   checkoutSelectAmount('checkout.select_amount'),
   /// Start or retry payment.
   checkoutPay('checkout.pay'),
+  /// Retrieve the details needed to authenticate the current payment attempt.
+  checkoutStripeIntent('checkout.stripe_intent'),
   /// Request a replacement confirmation code.
   checkoutRequestConfirmation('checkout.request_confirmation'),
   /// Submit a confirmation token.
@@ -858,7 +864,9 @@ final class PaymentSheetEvent {
       PaymentSheetEventType.presented || PaymentSheetEventType.ready => true,
       PaymentSheetEventType.change =>
         complete is bool &&
-            (paymentMethod == null || paymentMethod == 'mobile_money'),
+            (paymentMethod == null ||
+                (paymentMethod is String &&
+                    RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(paymentMethod))),
       PaymentSheetEventType.orderPrepared ||
       PaymentSheetEventType.paymentAttemptStarted ||
       PaymentSheetEventType.paymentProcessing ||

@@ -42,3 +42,8 @@ Supply a valid W3C `traceparent` and optional `tracestate` through
 `PaymentSheetTelemetry`. The native Checkout transport propagates them only
 while telemetry is enabled. Set `enabled` to false to disable both diagnostic
 events and trace-header propagation.
+
+Keep payment method IDs, confirmation and authentication tokens, secrets
+and challenge responses out of logs, traces and analytics.
+Use the diagnostic stream for correlation instead of recording entire
+lifecycle events.

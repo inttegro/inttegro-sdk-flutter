@@ -1,27 +1,11 @@
+plugins {
+    id("com.android.library")
+}
+
 group = "com.inttegro.flutter"
-version = "0.5.2"
+version = "0.6.0"
 
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:9.2.1")
-    }
-}
-
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-
-apply(plugin = "com.android.library")
-
-extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+android {
     namespace = "com.inttegro.flutter"
     compileSdk = 37
 
@@ -36,5 +20,5 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension> {
 }
 
 dependencies {
-    add("implementation", "com.inttegro:inttegro-android:0.4.3")
+    add("implementation", "com.inttegro:inttegro-android:0.5.0")
 }

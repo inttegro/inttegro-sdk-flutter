@@ -45,6 +45,7 @@ static UIViewController *_Nullable InttegroTopViewController(
   InttegroFlutterPlugin *instance = [[InttegroFlutterPlugin alloc]
     initWithViewController:registrar.viewController];
   [registrar addMethodCallDelegate:instance channel:channel];
+  [registrar addApplicationDelegate:instance];
   FlutterEventChannel *eventChannel = [FlutterEventChannel
     eventChannelWithName:InttegroEventChannelName
          binaryMessenger:registrar.messenger];
@@ -82,6 +83,13 @@ static UIViewController *_Nullable InttegroTopViewController(
     }];
   }
   return self;
+}
+
+- (BOOL)application:(UIApplication *)application
+            openURL:(NSURL *)url
+            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
+{
+  return [InttegroPaymentSheetCoordinator handleStripeReturn:url];
 }
 
 - (void)handleMethodCall:(FlutterMethodCall *)call result:(FlutterResult)result

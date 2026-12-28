@@ -1,11 +1,48 @@
 # Inttegro Flutter
 
-[API reference](https://flutter.inttegro.dev/v0.5.2/) ·
-[Studio guide](https://studio.inttegro.com/sdks/flutter)
+[API reference](https://flutter.inttegro.dev/v0.6.0/) ·
+[Studio guide](https://studio.inttegro.dev/mobile/flutter)
 
-Typed Flutter facade for Inttegro's native payment sheet. The current collection
-surface supports mobile money; card, Apple Pay, and Google Pay are not exposed
-in this version.
+Typed Flutter facade for Inttegro's native payment sheet. The sheet offers
+eligible Mobile Money, cards, and local payment methods. Apple Pay or Google Pay
+appears first when supported. Mobile Money collects GHS and shows a quote for a
+foreign invoice. Customers enter card details inside the sheet. Other methods
+can open a native form. A bank may require an app switch or redirect. The
+SDK checks the Order before reporting success.
+
+## Install
+
+Run `flutter pub add inttegro_flutter:0.6.0` with Flutter 3.44 or later.
+Rebuild the app after configuring the native dependencies.
+
+### iOS
+
+Use Xcode 26 or later and set the deployment target to iOS 16 or later in
+Xcode and in `ios/Podfile`. Use CocoaPods for the plugin. Add the following line
+inside the app target in the Podfile, then run `pod install` in `ios`.
+
+```ruby
+pod 'Inttegro', :git => 'https://github.com/inttegro/inttegro-sdk-ios.git', :tag => 'v0.5.0'
+```
+
+### Android
+
+Use Android API 26 or later and compile against API 37. Extract the
+[signed native Maven repository](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/inttegro-android-0.5.0-maven.zip)
+into `android/` so it contains `android/inttegro-maven/com/inttegro/`.
+Verify the download against the [release checksums](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/SHA256SUMS).
+
+Add this repository to `allprojects.repositories` in `android/build.gradle.kts`.
+Keep Google and Maven Central enabled.
+
+```kotlin
+maven {
+    url = rootProject.file("inttegro-maven").toURI()
+    content { includeGroup("com.inttegro") }
+}
+```
+
+## Present checkout
 
 ```dart
 import 'package:inttegro_flutter/events.dart';
@@ -89,8 +126,8 @@ await Inttegro.instance.initializePaymentSheet(
 
 The native sheet retrieves the Buy-link choices and lets the payer choose the
 product variant, quantity, customer details, and—when supported—amount. It
-creates the finalized Order and starts payment together only when the payer
-presses Pay. Supply
+prepares the Order on Continue to resolve available payment methods. The
+payer then chooses a method and authorizes payment. Supply
 exactly one of `orderId` or `purchaseIntentId`.
 
 The umbrella `inttegro_flutter.dart` library remains supported. Applications
@@ -145,7 +182,39 @@ The package registers an Android and iOS plugin for each Flutter engine. The
 plugins keep presentation state isolated per engine and delegate to the same
 native `Inttegro` artifacts used by the React Native SDK. CocoaPods links the
 iOS artifact through `inttegro_flutter.podspec`, while Gradle resolves
-`com.inttegro:inttegro-android:0.4.3`.
+`com.inttegro:inttegro-android:0.5.0`.
+
+## Native payment sheet preview
+
+The iOS test payment shows card entry and a 3D Secure challenge for a direct
+merchant. The Android example shows a completed Merchant of Record test payment.
+
+<table>
+  <tr>
+    <td><img src="https://studio.inttegro.dev/img/sdk/mobile/payment-sheet-ios-card.png" alt="iOS card entry for a €12.50 direct payment" width="220"></td>
+    <td><img src="https://studio.inttegro.dev/img/sdk/mobile/payment-sheet-ios-3ds.png" alt="iOS 3D Secure test challenge asking for a one-time code" width="220"></td>
+    <td><img src="https://studio.inttegro.dev/img/sdk/mobile/payment-sheet-android-paid.png" alt="The Android sheet confirms payment of EUR 12.50 to Inttegro MoR" width="220"></td>
+  </tr>
+</table>
+
+See [the chooser and Mobile Money quote](https://studio.inttegro.dev/mobile#how-customers-choose-a-payment-method)
+and the [platform galleries](https://studio.inttegro.dev/mobile/flutter#native-payment-sheet).
+
+## Native checkout setup
+
+Rebuild the host app after installing the SDK. The native payment sheet
+handles payment details and authentication for both direct and Merchant of
+Record payments.
+
+- **iOS** — Register the URL scheme `inttegro-<lowercase-bundle-id>` in URL Types.
+  The plugin forwards app delegate returns automatically. If your app handles scene URLs directly, pass them to `InttegroPaymentSheetCoordinator.handleStripeReturn(_:)` from the Inttegro iOS library.
+  For Apple Pay, enable the capability, configure the merchant ID with Stripe
+  and set `InttegroApplePayMerchantID` and `InttegroMerchantCountryCode` in
+  `Info.plist`.
+- **Android** — For Google Pay, set the application metadata
+  `com.inttegro.payments.MERCHANT_COUNTRY_CODE` in AndroidManifest.xml.
+  Both wallets use the merchant’s two-letter uppercase country code.
+  Wallet visibility also depends on the device and the Order.
 
 ## Requirements
 

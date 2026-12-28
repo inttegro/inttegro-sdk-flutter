@@ -1,0 +1,108 @@
+name: Consumer apps
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Package source
+        required: true
+        type: choice
+        options: [registry, candidate]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, ios]
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      SOURCE: ${{ inputs.source || 'candidate' }}
+      COCOAPODS_DISABLE_STATS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: "3.44.0"
+      - name: Install Android SDK and verified native repository
+        if: matrix.platform == 'android'
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/inttegro-android-0.5.0-maven.zip -o native.zip
+          echo "a4091b41aa796ef1196842446f24f2849a170a76795c49a67db1194a6e8e83bb  native.zip" | sha256sum -c -
+      - name: Create app and install SDK
+        run: |
+          flutter config --no-enable-swift-package-manager
+          sdk="$PWD"
+          version="$(awk '/^version:/{print $2}' pubspec.yaml)"
+          cd "$RUNNER_TEMP"
+          flutter create --empty --platforms android,ios --no-pub checkout_demo
+          cd checkout_demo
+          if [ "$SOURCE" = registry ]; then
+            flutter pub add "inttegro_flutter:$version"
+            grep -A9 '^  inttegro_flutter:' pubspec.lock | grep 'source: hosted'
+          else
+            flutter pub add "inttegro_flutter:{path: $sdk}"
+          fi
+          flutter pub deps --style=compact | grep -F "inttegro_flutter $version"
+          cat >lib/main.dart <<'DART'
+          import 'package:flutter/material.dart';
+          import 'package:inttegro_flutter/payment_sheet.dart';
+          void main() => runApp(MaterialApp(home: Scaffold(body: TextButton(
+            onPressed: () async {
+              await Inttegro.instance.initializePaymentSheet(
+                const PaymentSheetConfiguration(orderId: 'or_example'),
+              );
+              await Inttegro.instance.presentPaymentSheet();
+            },
+            child: const Text('Checkout'),
+          ))));
+          DART
+          flutter analyze lib
+      - name: Build Android APK
+        if: matrix.platform == 'android'
+        run: |
+          cd "$RUNNER_TEMP/checkout_demo"
+          unzip -q "$RUNNER_TEMP/native.zip" -d android
+          sed -i -e 's/minSdk = flutter.minSdkVersion/minSdk = 26/' -e 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
+          sed -i '/repositories {/a\        maven { url = rootProject.file("inttegro-maven").toURI(); content { includeGroup("com.inttegro") } }' android/build.gradle.kts
+          flutter build apk --debug --target-platform android-arm64
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = next(Path("build/app/outputs/flutter-apk").glob("*debug.apk"))
+          with zipfile.ZipFile(apk) as archive:
+              required = {b"Lcom/inttegro/payments/PaymentSheetLauncher;", b"Lcom/inttegro/flutter/InttegroFlutterPlugin;"}
+              for entry in archive.namelist():
+                  if entry.endswith(".dex"):
+                      data = archive.read(entry)
+                      required = {item for item in required if item not in data}
+              assert not required, required
+          print("Found wrapper and native SDK in", apk)
+          PY
+      - name: Build iOS simulator app
+        if: matrix.platform == 'ios'
+        run: |
+          cd "$RUNNER_TEMP/checkout_demo"
+          xcodebuild -version
+          cp "$FLUTTER_ROOT/packages/flutter_tools/templates/cocoapods/Podfile-ios" ios/Podfile
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 16.0;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' -e "s/^# platform :ios.*/platform :ios, '16.0'/" -e 's/use_frameworks!$/use_frameworks! :linkage => :static/' ios/Podfile
+          sed -i '' "/target 'Runner' do/a\\
+            pod 'Inttegro', :git => 'https://github.com/inttegro/inttegro-sdk-ios.git', :tag => 'v0.5.0'
+          " ios/Podfile
+          flutter build ios --simulator --debug
+          grep -F 'Inttegro (0.5.0)' ios/Podfile.lock
+          grep -F 'v0.5.0' ios/Podfile.lock
+          test -x "build/ios/iphonesimulator/Runner.app/Runner"
+          find "build/ios/iphonesimulator/Runner.app" -name 'Inttegro*.bundle' | grep Inttegro
