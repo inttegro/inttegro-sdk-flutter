@@ -201,21 +201,30 @@ void main() {
       payDiagnostic.operation,
       PaymentSheetTelemetryOperation.checkoutPay,
     );
-    final intent = {
+    final credentials = {
       'flowId': '550e8400-e29b-41d4-a716-446655440000',
       'sequence': 4,
       'name': 'inttegro.request.prepared',
       'timestamp': '2026-09-04T12:00:00.000Z',
-      'operation': 'checkout.stripe_intent',
+      'operation': 'checkout.payment_credentials',
     };
     expect(
-      PaymentSheetTelemetryEvent.fromJson(intent).operation,
-      PaymentSheetTelemetryOperation.checkoutStripeIntent,
+      PaymentSheetTelemetryEvent.fromJson(credentials).operation,
+      PaymentSheetTelemetryOperation.checkoutPaymentCredentials,
     );
     expect(
-      () => PaymentSheetTelemetryEvent.fromJson({...intent, 'client_secret': 'private'}),
-      throwsFormatException,
+      PaymentSheetTelemetryEvent.fromJson({
+        ...credentials,
+        'operation': 'checkout.stripe_intent',
+      }).operation,
+      PaymentSheetTelemetryOperation.checkoutStripeIntent,
     );
+    for (final field in ['client_secret', 'authentication_token', 'payment_credentials']) {
+      expect(
+        () => PaymentSheetTelemetryEvent.fromJson({...credentials, field: 'private'}),
+        throwsFormatException,
+      );
+    }
   });
 }
 

@@ -289,6 +289,8 @@ enum PaymentSheetTelemetryOperation {
   /// Start or retry payment.
   checkoutPay('checkout.pay'),
   /// Retrieve the details needed to authenticate the current payment attempt.
+  checkoutPaymentCredentials('checkout.payment_credentials'),
+  /// Credential retrieval by earlier native SDK releases.
   checkoutStripeIntent('checkout.stripe_intent'),
   /// Request a replacement confirmation code.
   checkoutRequestConfirmation('checkout.request_confirmation'),

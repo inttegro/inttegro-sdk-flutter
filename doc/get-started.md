@@ -3,7 +3,7 @@
 Create and finalize an Order on your backend, hand its public ID to Flutter, and
 present Inttegro's native payment sheet.
 
-Follow the [native installation steps](https://github.com/inttegro/inttegro-sdk-flutter/blob/v0.6.0/README.md#install) before building the app.
+Follow the [native installation steps](https://github.com/inttegro/inttegro-sdk-flutter/blob/v0.6.1/README.md#install) before building the app.
 
 ## Choose an import
 

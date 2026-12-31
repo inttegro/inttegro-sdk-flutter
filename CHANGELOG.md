@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 - 2026-12-31
+
+- Resolve the active iOS screen when presenting checkout, including when Flutter attaches it after plugin registration.
+- Use native iOS and Android 0.5.1. The Android sheet now supplies its own Material theme for card entry.
+- Accept `checkout.payment_credentials` diagnostic events and keep support for earlier native events.
+
 ## 0.6.0 - 2026-12-28
 
 - Use the iOS and Android 0.5.0 payment sheets.

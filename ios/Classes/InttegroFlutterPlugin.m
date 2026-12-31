@@ -32,7 +32,7 @@ static UIViewController *_Nullable InttegroTopViewController(
 
 @implementation InttegroFlutterPlugin {
   InttegroPaymentSheetCoordinator *_coordinator;
-  __weak UIViewController *_viewController;
+  __weak NSObject<FlutterPluginRegistrar> *_registrar;
   InttegroFlutterStreamHandler *_eventHandler;
   InttegroFlutterStreamHandler *_telemetryHandler;
 }
@@ -43,7 +43,7 @@ static UIViewController *_Nullable InttegroTopViewController(
     methodChannelWithName:InttegroChannelName
           binaryMessenger:registrar.messenger];
   InttegroFlutterPlugin *instance = [[InttegroFlutterPlugin alloc]
-    initWithViewController:registrar.viewController];
+    initWithRegistrar:registrar];
   [registrar addMethodCallDelegate:instance channel:channel];
   [registrar addApplicationDelegate:instance];
   FlutterEventChannel *eventChannel = [FlutterEventChannel
@@ -56,12 +56,12 @@ static UIViewController *_Nullable InttegroTopViewController(
   [telemetryChannel setStreamHandler:instance->_telemetryHandler];
 }
 
-- (instancetype)initWithViewController:(UIViewController *)viewController
+- (instancetype)initWithRegistrar:(NSObject<FlutterPluginRegistrar> *)registrar
 {
   self = [super init];
   if (self) {
     _coordinator = [[InttegroPaymentSheetCoordinator alloc] init];
-    _viewController = viewController;
+    _registrar = registrar;
     _eventHandler = [[InttegroFlutterStreamHandler alloc] init];
     _telemetryHandler = [[InttegroFlutterStreamHandler alloc] init];
     __weak InttegroFlutterPlugin *weakSelf = self;
@@ -118,8 +118,9 @@ static UIViewController *_Nullable InttegroTopViewController(
 
   if ([call.method isEqualToString:@"presentPaymentSheet"]) {
     dispatch_async(dispatch_get_main_queue(), ^{
-      UIViewController *presenter = InttegroTopViewController(self->_viewController);
-      if (presenter == nil) {
+      // An implicit engine can register plugins before its view controller attaches.
+      UIViewController *presenter = InttegroTopViewController(self->_registrar.viewController);
+      if (presenter.viewIfLoaded.window == nil) {
         result([FlutterError
           errorWithCode:@"presentation_unavailable"
                  message:@"The payment sheet needs an active Flutter screen."

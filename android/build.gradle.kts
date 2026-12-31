@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.inttegro.flutter"
-version = "0.6.0"
+version = "0.6.1"
 
 android {
     namespace = "com.inttegro.flutter"
@@ -20,5 +20,5 @@ android {
 }
 
 dependencies {
-    add("implementation", "com.inttegro:inttegro-android:0.5.0")
+    add("implementation", "com.inttegro:inttegro-android:0.5.1")
 }

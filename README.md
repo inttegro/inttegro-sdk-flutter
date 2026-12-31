@@ -1,6 +1,6 @@
 # Inttegro Flutter
 
-[API reference](https://flutter.inttegro.dev/v0.6.0/) ·
+[API reference](https://flutter.inttegro.dev/v0.6.1/) ·
 [Studio guide](https://studio.inttegro.dev/mobile/flutter)
 
 Typed Flutter facade for Inttegro's native payment sheet. The sheet offers
@@ -12,7 +12,7 @@ SDK checks the Order before reporting success.
 
 ## Install
 
-Run `flutter pub add inttegro_flutter:0.6.0` with Flutter 3.44 or later.
+Run `flutter pub add inttegro_flutter:0.6.1` with Flutter 3.44 or later.
 Rebuild the app after configuring the native dependencies.
 
 ### iOS
@@ -22,7 +22,7 @@ Xcode and in `ios/Podfile`. Use CocoaPods for the plugin. Add the following line
 inside the app target in the Podfile, then run `pod install` in `ios`.
 
 ```ruby
-pod 'Inttegro', :git => 'https://github.com/inttegro/inttegro-sdk-ios.git', :tag => 'v0.5.0'
+pod 'Inttegro', :git => 'https://github.com/inttegro/inttegro-sdk-ios.git', :tag => 'v0.5.1'
 ```
 
 ### Android
@@ -32,9 +32,9 @@ Use Android Gradle plugin 9.1 or later. For a Flutter 3.44 project, set the
 `com.android.application` version in `android/settings.gradle.kts` to `9.2.1`
 and the Gradle wrapper in `android/gradle/wrapper/gradle-wrapper.properties`
 to `9.6.1`. Extract the
-[signed native Maven repository](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/inttegro-android-0.5.0-maven.zip)
+[signed native Maven repository](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.1/inttegro-android-0.5.1-maven.zip)
 into `android/` so it contains `android/inttegro-maven/com/inttegro/`.
-Verify the download against the [release checksums](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.0/SHA256SUMS).
+Verify the download against the [release checksums](https://github.com/inttegro/inttegro-sdk-android/releases/download/v0.5.1/SHA256SUMS).
 
 Add this repository to `allprojects.repositories` in `android/build.gradle.kts`.
 Keep Google and Maven Central enabled.
@@ -177,8 +177,9 @@ URLs, or raw error messages. `flowId` and `requestId` should not be used as
 metric labels. Subscribe before presenting the sheet so the first event is not
 missed.
 
-The native transport retries an idempotent Checkout mutation once when the
-server supplies a valid `Retry-After` delay. Transport-only request identifiers
+If Checkout returns `503` with a valid `Retry-After` delay, the native SDK
+retries an idempotent payment request or a credentials read once. Retrying
+a read never resubmits the payment. Transport-only request identifiers
 and retry timing remain in `paymentSheetTelemetryEvents`; public lifecycle
 failures carry only a stable code, safe message, and recoverability flag.
 
@@ -186,7 +187,7 @@ The package registers an Android and iOS plugin for each Flutter engine. The
 plugins keep presentation state isolated per engine and delegate to the same
 native `Inttegro` artifacts used by the React Native SDK. CocoaPods links the
 iOS artifact through `inttegro_flutter.podspec`, while Gradle resolves
-`com.inttegro:inttegro-android:0.5.0`.
+`com.inttegro:inttegro-android:0.5.1`.
 
 ## Native payment sheet preview
 
